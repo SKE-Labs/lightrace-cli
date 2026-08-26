@@ -7,8 +7,9 @@ import (
 )
 
 var (
-	startExclude    []string
+	startExclude      []string
 	startIgnoreHealth bool
+	startPull         string
 )
 
 var startCmd = &cobra.Command{
@@ -24,6 +25,7 @@ var startCmd = &cobra.Command{
 		return start.Run(cmd.Context(), cfg, start.Options{
 			IgnoreHealthCheck: startIgnoreHealth,
 			Exclude:           startExclude,
+			Pull:              startPull,
 		})
 	},
 }
@@ -31,4 +33,5 @@ var startCmd = &cobra.Command{
 func init() {
 	startCmd.Flags().StringSliceVar(&startExclude, "exclude", nil, "Services to skip (e.g. --exclude frontend)")
 	startCmd.Flags().BoolVar(&startIgnoreHealth, "ignore-health-check", false, "Start even if health checks fail")
+	startCmd.Flags().StringVar(&startPull, "pull", "missing", "Pull policy: always, missing, never (default \"missing\": use cache if available)")
 }

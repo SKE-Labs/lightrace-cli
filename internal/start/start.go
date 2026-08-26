@@ -19,6 +19,20 @@ import (
 type Options struct {
 	IgnoreHealthCheck bool
 	Exclude           []string
+	Pull              string
+}
+
+// Validate checks if options are valid.
+func (o Options) Validate() error {
+	return docker.ValidatePullPolicy(o.Pull)
+}
+
+// NormalizedPull returns the effective pull policy, defaulting to "missing".
+func (o Options) NormalizedPull() string {
+	if o.Pull == "" {
+		return docker.PullMissing
+	}
+	return o.Pull
 }
 
 func isExcluded(name string, exclude []string) bool {
@@ -30,12 +44,54 @@ func isExcluded(name string, exclude []string) bool {
 	return false
 }
 
+// ImagesForConfig returns the list of images required for the given config,
+// filtered by excluded services. It deduplicates images and respects custom
+// backend/frontend overrides.
+func ImagesForConfig(cfg *config.Config, exclude []string) []string {
+	var images []string
+
+	if !isExcluded("postgres", exclude) {
+		images = append(images, config.PostgresImage)
+	}
+	if !isExcluded("redis", exclude) {
+		images = append(images, config.RedisImage)
+	}
+	if !isExcluded("postgres", exclude) {
+		images = append(images, config.DefaultMigratorImage)
+	}
+	if !isExcluded("backend", exclude) {
+		images = append(images, cfg.BackendImage())
+	}
+	if !isExcluded("frontend", exclude) {
+		images = append(images, cfg.FrontendImage())
+	}
+	if !isExcluded("caddy", exclude) {
+		images = append(images, config.CaddyImage)
+	}
+
+	// Deduplicate while preserving order
+	seen := make(map[string]struct{}, len(images))
+	uniq := make([]string, 0, len(images))
+	for _, img := range images {
+		if _, ok := seen[img]; ok {
+			continue
+		}
+		seen[img] = struct{}{}
+		uniq = append(uniq, img)
+	}
+	return uniq
+}
+
 func Run(ctx context.Context, cfg *config.Config, opts Options) error {
 	// 0. First-time user setup
 	if !cfg.UserConfigured() {
 		if err := promptUserSetup(cfg); err != nil {
 			return fmt.Errorf("user setup: %w", err)
 		}
+	}
+
+	if err := opts.Validate(); err != nil {
+		return err
 	}
 
 	networkName := docker.NetworkName(cfg.ProjectID)
@@ -46,11 +102,11 @@ func Run(ctx context.Context, cfg *config.Config, opts Options) error {
 		return fmt.Errorf("network: %w", err)
 	}
 
-	// 2. Pull images in sequence (could be parallelized later)
+	// 2. Pull images (cached, respecting pull policy and excludes)
 	fmt.Println("Pulling images...")
-	images := []string{config.PostgresImage, config.RedisImage, config.DefaultMigratorImage, cfg.BackendImage(), cfg.FrontendImage(), config.CaddyImage}
-	for _, img := range images {
-		if err := docker.PullImage(ctx, img); err != nil {
+	images := ImagesForConfig(cfg, opts.Exclude)
+	if len(images) > 0 {
+		if err := docker.PullImagesWithClient(ctx, images, opts.NormalizedPull()); err != nil {
 			return err
 		}
 	}

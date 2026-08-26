@@ -83,6 +83,8 @@ export LIGHTRACE_SECRET_KEY=sk-lt-demo
 ```bash
 lightrace start --exclude frontend    # API-only mode (no dashboard)
 lightrace start --ignore-health-check # Start even if health checks fail
+lightrace start --pull always         # Always pull latest images (default: missing — use cache if available)
+lightrace start --pull never          # Never pull, use cache only (offline mode)
 ```
 
 ### Status Formats
