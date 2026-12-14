@@ -20,7 +20,7 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/SKE-Labs/lightrace-cli"
+Homepage = "https://intent.mn/en/lightrace"
 Repository = "https://github.com/SKE-Labs/lightrace-cli"
 Issues = "https://github.com/SKE-Labs/lightrace-cli/issues"
 

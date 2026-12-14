@@ -38,7 +38,7 @@ brews:
       name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
     name: lightrace
-    homepage: https://github.com/SKE-Labs/lightrace
+    homepage: https://intent.mn/en/lightrace
     description: CLI for self-hosting Lightrace — LLM tracing and observability
     license: MIT
     install: |
@@ -49,7 +49,7 @@ nfpms:
     package_name: lightrace
     maintainer: SKE Labs <support@skelabs.dev>
     vendor: SKE Labs
-    homepage: https://github.com/SKE-Labs/lightrace
+    homepage: https://intent.mn/en/lightrace
     description: CLI for self-hosting Lightrace — LLM tracing and observability
     license: MIT
     formats:
